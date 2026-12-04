@@ -164,8 +164,8 @@ export const rules = {
       'Your count: two cards of a suit are 20 plus their values, with 10, 11 and 12 worth 0. The perico counts 30 and the perica 29, plus your next card.',
     ] },
     { h: 'Flor', items: [
-      'Three cards of one suit (the perico and perica count as any suit) is a flor, worth 3. Sing it before your first card or lose it.',
-      'Reservada, perico and perica together, is worth 5 and counts without singing.',
+      'A flor is three cards of one suit, or the perico or perica with two cards of one suit (any suit, not only the vira\'s). It is worth 3: sing it before your first card or lose it.',
+      'Perico and perica together with any third card is also a flor, the reservada: worth 5, and it counts without singing.',
       'Flor cancels the envido.',
     ] },
     { h: 'Scoring', items: [
@@ -195,8 +195,8 @@ export const rules = {
       'Tu cuenta: dos cartas de la misma pinta son 20 más sus valores, y 10, 11 y 12 valen 0. El perico cuenta 30 y la perica 29, más tu siguiente carta.',
     ] },
     { h: 'Flor', items: [
-      'Tres cartas de la misma pinta (perico y perica cuentan como cualquiera) son flor, y vale 3. Se canta antes de tu primera carta, o se pierde.',
-      'La reservada, perico y perica juntos, vale 5 y cuenta sin cantarla.',
+      'Es flor tener tres cartas de la misma pinta, o el perico o la perica con dos cartas de una misma pinta (cualquiera, no solo la de la vira). Vale 3: se canta antes de tu primera carta, o se pierde.',
+      'Perico y perica juntos con cualquier otra carta también son flor, la reservada: vale 5 y cuenta sin cantarla.',
       'La flor anula el envido.',
     ] },
     { h: 'Puntos', items: [

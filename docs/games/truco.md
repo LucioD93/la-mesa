@@ -36,9 +36,9 @@ On your turn you can also go **al mazo**: your team folds and the other team sco
 
 Hand values: perico 30 and perica 29, plus the best other card. Otherwise, two cards of a suit are 20 plus their numbers (10, 11 and 12 count 0), or the highest single card if no suit repeats. The highest value on either team wins, and ties go to the seat closest to the mano.
 
-**Flor.** Three cards of a suit, or the perico or perica with two cards of a suit. You sing it before your first card, on your turn or when answering a bet, and it's worth 3. Singing a flor cancels the envido. If you play your first card without singing it, the flor is lost and the table laughs at you. If both teams sing, the higher flor scores (20 plus the numbers, or the piece plus the numbers).
+**Flor.** Three cards of a suit, or the perico or perica with two cards of one suit (any suit, not only the vira's). You sing it before your first card, on your turn or when answering a bet, and it's worth 3. Singing a flor cancels the envido. If you play your first card without singing it, the flor is lost and the table laughs at you. If both teams sing, the higher flor scores (20 plus the numbers, or the piece plus the numbers).
 
-**Flor reservada.** Perico and perica in the same hand is worth 5 and doesn't need to be sung.
+**Flor reservada.** Perico and perica together with any third card is also a flor, worth 5, and doesn't need to be sung.
 
 **Scoring.** Points are added when the hand ends: flor, then envido, then truco. Nothing more is added once a team reaches the target, which you set in the lobby to 12, 24 or 32.
 
@@ -58,7 +58,7 @@ What a player sends for this game, besides the messages every game shares (see [
 
 ## Scenarios
 
-For the [testing tools](../../README.md#testing-tools): `truco-flor`, `truco-reservada`, `truco-envido`, `truco-answer`
+For the [testing tools](../../README.md#testing-tools): `truco-flor`, `truco-flor-pieza`, `truco-reservada`, `truco-envido`, `truco-answer`
 
 ## Files
 
