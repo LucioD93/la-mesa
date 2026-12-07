@@ -33,6 +33,11 @@ export const scenarios = {
     check: (m) => florType(m.round.dealt[0], m.round.vira) === 'flor' && m.round.turn === 0,
     setup: (match, opts) => void trucoDeal(match, opts, { vira: [4, 'o'], hand: [[1, 'c'], [5, 'c'], [7, 'c']] }),
   },
+  'truco-flor-pieza': {
+    about: 'Seat 0 is mano with the perica (10 of oros, vira 4 of oros) and the 3 and 6 of espadas: a flor worth 38, sung like any other.',
+    check: (m) => florType(m.round.dealt[0], m.round.vira) === 'flor' && m.round.turn === 0,
+    setup: (match, opts) => void trucoDeal(match, opts, { vira: [4, 'o'], hand: [[10, 'o'], [3, 'e'], [6, 'e']] }),
+  },
   'truco-reservada': {
     about: 'Seat 0 is mano with perico and perica (vira 4 of oros): a flor reservada, worth 5 without singing it.',
     check: (m) => florType(m.round.dealt[0], m.round.vira) === 'reservada',

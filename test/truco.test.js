@@ -87,6 +87,14 @@ test('flor: three suited, a piece with a suited pair, and the reservada', () => 
   assert.equal(G.florValue([[11, 'o'], [10, 'o'], [7, 'c']], vira), 46);
   assert.equal(G.florType([[11, 'o'], [7, 'c'], [5, 'b']], vira), null);
   assert.equal(G.florType([[3, 'c'], [7, 'c'], [5, 'b']], vira), null);
+  // The pair beside a piece can be of any suit, the vira's or another.
+  assert.equal(G.florType([[10, 'o'], [3, 'e'], [6, 'e']], vira), 'flor');
+  assert.equal(G.florType([[10, 'o'], [3, 'o'], [6, 'o']], vira), 'flor');
+  assert.equal(G.florType([[11, 'o'], [10, 'o'], [5, 'o']], vira), 'reservada');
+  assert.equal(G.florType([[11, 'o'], [10, 'o'], [1, 'e']], vira), 'reservada');
+  // With the vira an 11, the 12 is the perico.
+  assert.equal(G.florType([[12, 'b'], [2, 'c'], [4, 'c']], [11, 'b']), 'flor');
+  assert.equal(G.florType([[12, 'b'], [10, 'b'], [4, 'c']], [11, 'b']), 'reservada');
 });
 
 test('the team that wins two tricks takes the hand for 1 without a truco', () => {
@@ -325,6 +333,29 @@ test('the flor reservada scores 5 without being sung', () => {
   G.call(r, 0, 'mazo');
   const { awards } = G.settle(r, [0, 0], 24);
   assert.deepEqual([awards[0].kind, awards[0].team, awards[0].points], ['reservada', 0, 5]);
+});
+
+test('a piece with a pair of another suit is sung and scored like any flor', () => {
+  // Vira 4 of oros: the 10 of oros is the perica, the pair is espadas.
+  const hands = WEAK.map((h) => h.slice());
+  hands[0] = [[10, 'o'], [3, 'e'], [7, 'e']];
+  const r = fixed(hands, { vira: [4, 'o'] });
+  assert.equal(G.options(r, 0).flor, true);
+  G.call(r, 0, 'flor');
+  G.call(r, 0, 'mazo');
+  const { awards } = G.settle(r, [0, 0], 24);
+  assert.deepEqual(awards[0], { kind: 'flor', team: 0, seat: 0, points: 3, value: 39 });
+});
+
+test('perico and perica with a card of any suit are a reservada', () => {
+  for (const third of [[1, 'e'], [7, 'o'], [7, 'c']]) {
+    const hands = WEAK.map((h) => h.slice());
+    hands[0] = [[11, 'o'], [10, 'o'], third];
+    const r = fixed(hands, { vira: [4, 'o'] });
+    G.call(r, 0, 'mazo');
+    const award = G.settle(r, [0, 0], 24).awards[0];
+    assert.deepEqual([award.kind, award.team, award.points], ['reservada', 0, 5]);
+  }
 });
 
 test('flor and envido count before truco, and stop at the target', () => {
