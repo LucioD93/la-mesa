@@ -120,6 +120,11 @@ const en = {
   'voiceInvite.join': 'Join voice chat',
   'voiceInvite.later': 'Not now',
   'voiceInvite.hint': 'Your browser will ask to use the microphone.',
+  'profile.title': "Who's playing?",
+  'profile.text': 'Your name and photo show at your seat for everyone at the table.',
+  'profile.addPhoto': 'Add photo',
+  'profile.save': "Let's play",
+  'profile.later': 'Later',
   'linkCopied': 'Link copied',
 
   'watchingHint': 'You are watching. Tap “Take seat” on a bot to play.',
@@ -275,6 +280,11 @@ const es = {
   'voiceInvite.join': 'Entrar al chat de voz',
   'voiceInvite.later': 'Ahora no',
   'voiceInvite.hint': 'Tu navegador te pedirá usar el micrófono.',
+  'profile.title': '¿Quién juega?',
+  'profile.text': 'Tu nombre y tu foto se ven en tu puesto para todos en la mesa.',
+  'profile.addPhoto': 'Tu foto',
+  'profile.save': '¡A jugar!',
+  'profile.later': 'Después',
   'linkCopied': 'Enlace copiado',
 
   'watchingHint': 'Estás mirando. Toca “Ocupar” en un bot para jugar.',
