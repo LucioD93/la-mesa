@@ -91,22 +91,24 @@ function openCamera({ onPhoto, onChoose }) {
     });
 }
 
-/** Wire up the #photoBtn / #photoClear / #photoInput controls of a page. */
-export function bindPicker({ onChange, onError }) {
-  const btn = document.getElementById('photoBtn');
-  const clear = document.getElementById('photoClear');
-  const input = document.getElementById('photoInput');
+const painters = new Set(); // every picker on the page shows the same photo
 
+/**
+ * Wire up a photo picker: a button showing the photo, a × to remove it, and a hidden file
+ * input. By default the page's #photoBtn / #photoClear / #photoInput; a page can bind more.
+ */
+export function bindPicker({ onChange, onError, btn = document.getElementById('photoBtn'), clear = document.getElementById('photoClear'), input = document.getElementById('photoInput') }) {
   const paint = () => {
     const photo = load();
     btn.style.backgroundImage = photo ? `url("${photo}")` : '';
     btn.classList.toggle('has-photo', !!photo);
     clear.hidden = !photo;
   };
+  painters.add(paint);
   const set = (photo) => {
     if (photo) localStorage.setItem(KEY, photo);
     else localStorage.removeItem(KEY);
-    paint();
+    painters.forEach((p) => p());
     onChange?.(photo);
   };
 

@@ -296,6 +296,27 @@
       </div>
     </section>
 
+    <!-- A player who arrives without a name or photo is asked for them, once -->
+    <section class="overlay confirm profile-prompt" id="profilePrompt" hidden>
+      <form class="result-card" id="profileForm" role="dialog" aria-modal="true" aria-labelledby="profileTitle" aria-describedby="profileText">
+        <div class="photo-field">
+          <button type="button" id="profilePhotoBtn" class="photo-btn" aria-label="Take a picture for your avatar" data-i18n-aria="aria.photo"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><small data-i18n="profile.addPhoto">Add photo</small></span></button>
+          <button type="button" id="profilePhotoClear" class="photo-clear" aria-label="Remove your picture" data-i18n-aria="aria.photoClear" hidden>×</button>
+          <input id="profilePhotoInput" type="file" accept="image/*" hidden />
+        </div>
+        <h2 id="profileTitle" data-i18n="profile.title">Who's playing?</h2>
+        <p id="profileText" data-i18n="profile.text">Your name and photo show at your seat for everyone at the table.</p>
+        <label class="field">
+          <span data-i18n="yourName">Your name</span>
+          <input id="profileName" maxlength="24" autocomplete="nickname" enterkeyhint="done" placeholder="Pick a name" data-i18n-placeholder="landing.namePlaceholder" />
+        </label>
+        <div class="result-actions">
+          <button type="submit" class="btn primary" data-i18n="profile.save">Let's play</button>
+          <button type="button" class="btn ghost" id="profileLater" data-i18n="profile.later">Later</button>
+        </div>
+      </form>
+    </section>
+
     <div class="conn" id="conn" hidden data-i18n="reconnecting">Reconnecting…</div>
     <canvas id="fx" hidden></canvas>
 

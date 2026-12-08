@@ -53,11 +53,17 @@ if (!playAs) {
   localStorage.setItem('domino.token', token);
   if (token !== kept) fetch('/api/id', { method: 'POST', body: token }).catch(() => {});
 }
+// Until someone picks a name they're "Player 42"; older pages saved that made-up name too.
+const savedName = localStorage.getItem('domino.name');
+const madeUpName = (name) => !name || /^(Player|Jugador) \d{2}$/.test(name);
 let myName = playAs
   ? params.get('name') || playAs
-  : handoff?.name || localStorage.getItem('domino.name') || t('player', { n: Math.floor(Math.random() * 90 + 10) });
+  : handoff?.name || savedName || t('player', { n: Math.floor(Math.random() * 90 + 10) });
 if (!playAs) localStorage.setItem('domino.name', myName);
 let myPhoto = playAs ? null : avatar.load();
+// A player without a name or photo of their own is asked for them once, on arrival.
+const PROFILE_ASKED = 'domino.profileAsked';
+const askProfile = !playAs && !handoff && !localStorage.getItem(PROFILE_ASKED) && (madeUpName(savedName) || !myPhoto);
 const photos = {}; // the other players' photos by seat `pid`, for this page only
 
 // ---- connection -------------------------------------------------------------
@@ -911,7 +917,8 @@ function inVoiceAs(p) {
 function paintVoiceOffer() {
   const others = voice.others;
   if (voice.joined || !others.length) voiceOffer.open = false;
-  $('voiceInvite').hidden = !voiceOffer.open;
+  // One dialog at a time: the offer waits behind the name-and-photo prompt.
+  $('voiceInvite').hidden = !voiceOffer.open || !$('profilePrompt').hidden;
   if (!voiceOffer.open) return;
   const people = others.map(inVoiceAs);
   const started = others.includes(voiceOffer.started) ? inVoiceAs(voiceOffer.started) : null;
@@ -951,13 +958,45 @@ function receivePhoto({ from, peer, image, ask }) {
   repaintPhotos();
 }
 
-avatar.bindPicker({
+const photoPicker = {
   onChange: (photo) => {
     myPhoto = photo;
     sendBestEffort({ t: 'avatar', image: photo });
     repaintPhotos();
   },
   onError: () => toast(t('photoFailed')),
+};
+avatar.bindPicker(photoPicker); // the lobby's
+avatar.bindPicker({ ...photoPicker, btn: $('profilePhotoBtn'), clear: $('profilePhotoClear'), input: $('profilePhotoInput') });
+
+// ---- asking a newcomer for a name and photo -------------------------------------
+
+function openProfilePrompt() {
+  $('profileName').value = madeUpName(myName) ? '' : myName;
+  $('profilePrompt').hidden = false;
+  paintVoice();
+  // A phone would pop its keyboard over the photo button; only a mouse gets the focus.
+  if (matchMedia('(pointer: fine)').matches) $('profileName').focus();
+}
+
+function closeProfilePrompt() {
+  if ($('profilePrompt').hidden) return;
+  localStorage.setItem(PROFILE_ASKED, '1');
+  $('profilePrompt').hidden = true;
+  paintVoice();
+}
+
+$('profileForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  setMyName($('profileName').value);
+  closeProfilePrompt();
+});
+$('profileLater').onclick = closeProfilePrompt;
+document.addEventListener('keydown', (e) => {
+  // The camera is a dialog of its own, and Escape there only closes it.
+  if (e.key !== 'Escape' || $('profilePrompt').hidden || document.querySelector('dialog[open]')) return;
+  closeProfilePrompt();
+  e.stopImmediatePropagation(); // so the voice offer it uncovers stays up
 });
 
 function paintVoice() {
@@ -1409,17 +1448,22 @@ document.addEventListener('keydown', (e) => e.key === 'Escape' && closeMenu());
 i18n.apply();
 paintMenu();
 if (handoff) toast(t('device.arrived', { name: myName }), 3200);
+if (askProfile) openProfilePrompt();
+
+/** Take a new name; an empty one keeps the old. Before the socket opens, `hello` carries it. */
+function setMyName(name) {
+  const v = name.trim().slice(0, 24);
+  if (!v || v === myName) return;
+  myName = v;
+  if (!playAs) localStorage.setItem('domino.name', v);
+  if (document.activeElement !== $('nameInput')) $('nameInput').value = v;
+  sendBestEffort({ t: 'rename', name: v });
+}
 
 let nameTimer;
 $('nameInput').addEventListener('input', (e) => {
   clearTimeout(nameTimer);
-  nameTimer = setTimeout(() => {
-    const v = e.target.value.trim().slice(0, e.target.maxLength);
-    if (!v) return;
-    myName = v;
-    if (!playAs) localStorage.setItem('domino.name', v);
-    send({ t: 'rename', name: v });
-  }, 300);
+  nameTimer = setTimeout(() => setMyName(e.target.value), 300);
 });
 $('nameInput').addEventListener('keydown', (e) => e.key === 'Enter' && e.target.blur());
 
