@@ -78,6 +78,11 @@ test('the server accepts exactly the reactions the picker offers', () => {
   assert.deepEqual(REACTIONS, PICKER_REACTIONS);
   assert.equal(new Set(REACTIONS).size, REACTIONS.length, 'no reaction twice');
   for (const id of REACTIONS.filter((r) => /^[a-z]+$/.test(r))) assert.ok(IMAGES[id], `${id} has a picture`);
+  for (const [id, { src, video }] of Object.entries(IMAGES)) {
+    for (const file of [src, video, video && `/sounds/${id}.mp3`].filter(Boolean)) {
+      assert.ok(existsSync(new URL(`../public${file}`, import.meta.url)), `${id}: ${file} is there`);
+    }
+  }
 });
 
 test('El Manguangua is also a reaction anyone can send', () => {
