@@ -909,7 +909,7 @@ function showReaction({ seat, emoji, crowd, slow }) {
   floatEmoji(seat, emoji);
   if (IMAGES[emoji]?.video) return void playVideo(emoji); // the clip is the big one, alone or in a crowd
   if (crowd > 1) crowdEmoji(emoji, crowd);
-  if (emoji === 'vladimir') sound.playClip('vladimir'); // the reaction is the sound, alone or in a crowd
+  if (IMAGES[emoji]?.clip) sound.playClip(emoji); // the reaction is the sound, alone or in a crowd
   else if (crowd <= 1) sound.play('react');
   else if (emoji === 'manguangua') sound.playClip('manguangua'); // his catchphrase, as when the bot says it
   else sound.play('crowd');

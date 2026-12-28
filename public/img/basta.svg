@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <circle cx="32" cy="32" r="32" fill="#f07b16"/>
+  <path d="M32 4l5 12 11-7-3 13 13-1-9 10 10 8-13 2 5 12-12-6-7 11-7-11-12 6 5-12-13-2 10-8-9-10 13 1-3-13 11 7z" fill="#ffd23a"/>
+  <g font-family="Arial Black, Arial, sans-serif" font-weight="900" text-anchor="middle" fill="#c4161c" stroke="#fff" stroke-width="1.2" paint-order="stroke">
+    <text x="32" y="29" font-size="13">¡YA</text>
+    <text x="32" y="43" font-size="12">BASTA!</text>
+  </g>
+</svg>
