@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <circle cx="32" cy="32" r="32" fill="#ffe14d"/>
+  <g transform="rotate(-14 32 32)">
+    <rect x="7" y="21" width="50" height="22" rx="4" fill="none" stroke="#d62828" stroke-width="3"/>
+    <text x="32" y="39.5" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="17" text-anchor="middle" fill="#d62828">FAIL</text>
+  </g>
+</svg>
