@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <circle cx="32" cy="32" r="32" fill="#d63384"/>
+  <path d="M10 16h44a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H30l-10 9 2-9H10a4 4 0 0 1-4-4V20a4 4 0 0 1 4-4z" fill="#fff"/>
+  <g font-family="Arial Black, Arial, sans-serif" font-weight="900" text-anchor="middle" fill="#2b1030">
+    <text x="32" y="29" font-size="11">¡NAWE</text>
+    <text x="32" y="40" font-size="11">BONÁ!</text>
+  </g>
+</svg>
