@@ -12,7 +12,7 @@ export const REACTION_TABS = [
 // Vladimir's muddy ball and ¡Ya basta! are drawn for La Mesa. A picture with `clip` plays
 // /sounds/<id>.mp3 every time it's sent: Vladimir's line, or ¡Ya basta, Freezer! (from Myinstants).
 // A picture with a `video` plays it over the table, with /sounds/<id>.mp3 as its sound:
-// "Quedé" is the first 3.5 s of a clip posted by @nocontextve on X.
+// "Quedé" is 0.1–3.42 s of a clip posted by @nocontextve on X.
 export const IMAGES = {
   manguangua: { src: '/img/manguangua.jpg', label: 'El Manguangua' },
   vladimir: { src: '/img/vladimir.svg', clip: true, label: '¡Naweboná, Vladimir!' },
