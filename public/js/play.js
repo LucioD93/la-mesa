@@ -863,53 +863,22 @@ function crowdEmoji(emoji, crowd) {
   document.body.append(el);
 }
 
-// A reaction with a video plays it once over the table, with its sound; one with a `frame`
-// shows that picture there while its sound plays. A video is fetched whole into a blob, so
-// iOS doesn't need range requests, and early, so it starts with the sound.
-const videos = {}; // id -> promise of an object URL
-const videoUrl = (id) =>
-  (videos[id] ??= fetch(IMAGES[id].video)
-    .then((res) => (res.ok ? res.blob() : Promise.reject(new Error(`${res.status}`))))
-    .then((blob) => URL.createObjectURL(blob))
-    .catch((err) => {
-      delete videos[id]; // try again next time
-      throw err;
-    }));
-for (const [id, { video, frame }] of Object.entries(IMAGES)) {
-  if (video) videoUrl(id).catch(() => {});
-  if (frame) new Image().src = frame;
-}
+// A reaction with a `frame` shows that picture over the table while its sound plays.
+for (const { frame } of Object.values(IMAGES)) if (frame) new Image().src = frame;
 
 async function playScreen(id) {
   if (document.querySelector(`.reaction-screen[data-id="${id}"]`)) return; // a crowd joining doesn't restart it
-  const { video, frame } = IMAGES[id];
   const rect = $('board').getBoundingClientRect();
-  const el = document.createElement(video ? 'video' : 'img');
+  const el = document.createElement('img');
   el.className = 'reaction-screen';
   el.dataset.id = id;
+  el.src = IMAGES[id].frame;
+  el.alt = '';
   el.style.left = `${rect.left + rect.width / 2}px`;
   el.style.top = `${rect.top + rect.height / 2}px`;
-  const done = () => el.animate([{ opacity: 1 }, { opacity: 0 }], 250).finished.then(() => el.remove());
-  setTimeout(() => el.isConnected && done(), 10000); // a clip that never starts or never ends
-  try {
-    if (video) {
-      el.muted = true; // the sound plays through the page's audio, so muting La Mesa mutes it too
-      el.playsInline = true;
-      el.addEventListener('ended', done, { once: true });
-      document.body.append(el);
-      el.src = await videoUrl(id);
-      await sound.playClip(id).catch(() => {});
-      await el.play();
-    } else {
-      el.src = frame;
-      el.alt = '';
-      document.body.append(el);
-      const seconds = await sound.playClip(id).catch(() => 0); // nothing when muted: show it a moment
-      setTimeout(done, (seconds || 2) * 1000);
-    }
-  } catch {
-    el.remove();
-  }
+  document.body.append(el);
+  const seconds = await sound.playClip(id).catch(() => 0); // nothing when muted: show it a moment
+  setTimeout(() => el.animate([{ opacity: 1 }, { opacity: 0 }], 250).finished.then(() => el.remove()), (seconds || 2) * 1000);
 }
 
 function showReaction({ seat, emoji, crowd, slow }) {
@@ -920,7 +889,7 @@ function showReaction({ seat, emoji, crowd, slow }) {
     return crowdEmoji(emoji, crowd); // silent: it mocks, it doesn't need to shout
   }
   floatEmoji(seat, emoji);
-  if (IMAGES[emoji]?.video || IMAGES[emoji]?.frame) return void playScreen(emoji); // the big one, alone or in a crowd
+  if (IMAGES[emoji]?.frame) return void playScreen(emoji); // the big one, alone or in a crowd
   if (crowd > 1) crowdEmoji(emoji, crowd);
   if (IMAGES[emoji]?.clip) sound.playClip(emoji); // the reaction is the sound, alone or in a crowd
   else if (crowd <= 1) sound.play('react');
