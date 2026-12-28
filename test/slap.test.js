@@ -147,7 +147,7 @@ test('slapping a card that does not match takes the stack, and the count goes on
 
 // ---- running out ------------------------------------------------------------------------
 
-test('out of cards, you are skipped, and living through the next slap wins the round', () => {
+test('out of cards, you are skipped, and living through the next slap gets you done, but the round goes on', () => {
   // Seat 0 flips its last card; the 2 that seat 1 flips next is the number called.
   const r = dealt([[card(6)], [...filler(2), card(2)], filler(3), filler(3)]);
   flip(r, 0);
@@ -160,7 +160,42 @@ test('out of cards, you are skipped, and living through the next slap wins the r
   G.slap(r, 2, 2, NOW);
   G.slap(r, 1, 2, NOW);
   assert.equal(r.lastAction.seat, 3);
-  assert.deepEqual(r.over, { reason: 'out', seat: 0 });
+  assert.deepEqual(r.lastAction.done, [0]);
+  assert.deepEqual(r.done, [0]);
+  assert.deepEqual(r.out, []);
+  assert.equal(r.over, null, 'three still playing');
+  assert.equal(r.turn, 2);
+  assert.deepEqual(G.options(r, 0), { flip: false, slap: false });
+  assert.deepEqual(G.game.roundView(r, 0).done, [0]);
+});
+
+test('a player who is done never slaps again, and the slap is among those still playing', () => {
+  const r = dealt([[], [...filler(2), card(1)], filler(3), filler(3)]);
+  r.done = [0];
+  r.turn = 1;
+  flip(r, 1);
+  assert.throws(() => G.slap(r, 0, 1, NOW), /You're done/);
+  G.slap(r, 2, 1, NOW);
+  G.slap(r, 1, 1, NOW);
+  // Two hands down of the three still playing: the third is last.
+  assert.equal(r.window, null);
+  assert.equal(r.lastAction.seat, 3);
+  assert.equal(r.turn, 2);
+});
+
+test('with two left, the first hand down leaves the other holding every card, and the round is over', () => {
+  const r = dealt([[], [card(1)], [], filler(3)]);
+  r.done = [2, 0];
+  r.turn = 1;
+  r.stack = [card(5, 'c'), card(6, 'c')];
+  flip(r, 1);
+  assert.deepEqual(r.out, [1]);
+  G.slap(r, 1, 1, NOW);
+  assert.deepEqual(r.over, { reason: 'out', seat: 2, places: [2, 0, 1, 3] }, 'the first one done wins the round');
+  assert.equal(r.hands[3].length, 6);
+  assert.deepEqual(r.stack, []);
+  assert.equal(r.window, null);
+  assert.equal(G.game.roundView(r, 3).turn, null);
 });
 
 test('out of cards and last to slap, you pick up the stack and you are back in', () => {
@@ -185,7 +220,7 @@ test('out of cards, a false slap brings you back in too', () => {
   assert.equal(r.turn, 2);
 });
 
-test('a player out who does not slap stays out, and of two out at once the first hand down wins', () => {
+test('a player out who does not slap stays out, and two out at once are both done, the first hand down ahead', () => {
   const r = dealt([[card(6)], [card(6, 'c')], [...filler(1), card(3)], filler(3)]);
   flip(r, 0);
   flip(r, 1);
@@ -194,13 +229,23 @@ test('a player out who does not slap stays out, and of two out at once the first
   G.slap(r, 1, 3, NOW);
   G.slap(r, 0, 3, NOW + 10);
   G.slap(r, 2, 3, NOW + 20);
-  assert.deepEqual(r.over, { reason: 'out', seat: 1 }, 'seat 1 ran out second but slapped first');
+  assert.deepEqual(r.done, [1, 0], 'seat 1 ran out second but slapped first');
+  assert.equal(r.over, null);
+  assert.equal(r.lastAction.seat, 3);
 });
 
-test('every card on the stack and none of them a match: whoever ran out first wins', () => {
-  const r = dealt([[card(12)], [card(12, 'c')], [card(12, 'e')], [card(12, 'b')]]);
-  for (const s of [0, 1, 2, 3]) flip(r, s);
-  assert.deepEqual(r.over, { reason: 'allOut', seat: 0 });
+test('every card on the stack and none of them a match: it is shuffled and dealt again among those still playing', () => {
+  const r = dealt([[card(12)], [], [card(12, 'e')], [card(12, 'b')]]);
+  r.done = [1];
+  r.stack = [card(11, 'c')];
+  for (const s of [0, 2, 3]) flip(r, s);
+  assert.equal(r.over, null);
+  assert.deepEqual(r.lastAction, { n: r.seq, type: 'redeal', seat: 0, cards: 4, seats: [0, 2, 3] });
+  assert.deepEqual(r.hands.map((h) => h.length), [2, 0, 1, 1]);
+  assert.deepEqual(r.stack, []);
+  assert.deepEqual(r.out, []);
+  assert.equal(r.turn, 0, 'seat 3 flipped last, so seat 0 is next');
+  assert.equal(r.count, 0);
 });
 
 // ---- bots and the clock ---------------------------------------------------------------
@@ -297,12 +342,14 @@ test('every player for themselves: a score per seat, the round winner scores 1, 
   m.handle('a', { t: 'addBots' }, new Set(['a']));
   m.handle('a', { t: 'target', target: 1 }, new Set(['a']));
   m.handle('a', { t: 'start' }, new Set(['a']));
-  m.round = dealt([[card(12)], [card(12, 'c')], [card(12, 'e')], [card(12, 'b')]]);
-  m.round.turn = 0;
-  m.handle('a', { t: 'flip', n: m.round.seq }, new Set(['a']));
-  m.round.react = [null, null, null, null]; // no bot fooled into slapping
-  for (let i = 0; i < 3; i++) m.runAuto(m.pendingAuto().key, () => 0.5);
+  // Seat 0 was done first; seat 1 flips its last card, a match, and slaps first.
+  m.round = dealt([[], [card(1)], [], filler(3)]);
+  m.round.done = [0, 2];
+  m.round.turn = 1;
+  m.round.flips = 5;
+  for (let i = 0; i < 2; i++) m.runAuto(m.pendingAuto().key, () => 0.5);
   assert.equal(m.phase, 'matchEnd');
+  assert.deepEqual(m.history.at(-1).places, [0, 2, 1, 3]);
   assert.deepEqual(m.scores, [1, 0, 0, 0]);
   assert.deepEqual(m.history.at(-1).seat, 0);
   m.handle('a', { t: 'lobby' }, new Set(['a']));
@@ -324,18 +371,22 @@ test('analytics names the winning seat, not a team, in a game without teams', ()
   assert.equal('winner_team' in done[1], false);
 });
 
-test('a slap game runs through the match with bots on every seat but one, to the end of a round', () => {
+test('a slap game runs through the match with bots on every seat but one, until one player holds every card', () => {
   const m = new Match('slap', { game: 'slap' });
   m.join('a', 'A');
   m.handle('a', { t: 'addBots' }, new Set());
   m.handle('a', { t: 'start' }, new Set());
-  for (let i = 0; i < 5000 && m.phase === 'playing'; i++) {
+  for (let i = 0; i < 20000 && m.phase === 'playing'; i++) {
     const r = m.round;
-    if (r.window && !r.window.slaps.includes(0) && i % 3 === 0) m.handle('a', { t: 'slap', n: r.flip.n }, new Set());
+    if (r.window && G.options(r, 0).slap && i % 3 === 0) m.handle('a', { t: 'slap', n: r.flip.n }, new Set());
     else if (G.options(r, 0).flip) m.handle('a', { t: 'flip', n: r.seq }, new Set());
     else m.runAuto(m.pendingAuto().key);
     assert.equal(r.hands.flat().length + r.stack.length, 40, 'no card is lost');
   }
   assert.equal(m.phase, 'roundEnd');
   assert.equal(m.scores.reduce((a, b) => a + b), 1);
+  const { places, seat } = m.round.over;
+  assert.equal(places.length, 4);
+  assert.equal(places[0], seat);
+  assert.equal(m.round.hands[places[3]].length, 40);
 });
