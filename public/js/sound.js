@@ -124,7 +124,8 @@ export function play(name) {
   sounds[name]?.();
 }
 
-// Recorded clips, fetched the first time they play.
+// Recorded clips, fetched the first time they play. Resolves to the clip's length in
+// seconds once it starts, or to nothing when it doesn't play.
 const clips = {};
 const playing = new Set(); // a clip asked for again while it plays (a crowd growing) doesn't talk over itself
 
@@ -140,6 +141,7 @@ export async function playClip(name) {
     src.onended = () => playing.delete(name);
     src.connect(ctx.destination);
     src.start();
+    return src.buffer.duration;
   } catch (err) {
     playing.delete(name);
     delete clips[name]; // try fetching again next time
