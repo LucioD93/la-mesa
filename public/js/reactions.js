@@ -11,7 +11,7 @@ export const REACTION_TABS = [
 // El Manguangua's face: Henrique Capriles, 2022, CC0 via Wikimedia Commons.
 // Vladimir's muddy ball is drawn for La Mesa; his line plays every time he's sent.
 // A picture with a `video` plays it over the table, with /sounds/<id>.mp3 as its sound:
-// "Quedé" is the first 3 s of a clip posted by @nocontextve on X.
+// "Quedé" is the first 3.5 s of a clip posted by @nocontextve on X.
 export const IMAGES = {
   manguangua: { src: '/img/manguangua.jpg', label: 'El Manguangua' },
   vladimir: { src: '/img/vladimir.svg', label: '¡Naweboná, Vladimir!' },
