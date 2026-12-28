@@ -8,7 +8,7 @@ import { search } from '../dev/search.js';
 export function step(r, rng) {
   // Everyone slaps a match, in a random order; nobody slaps anything else.
   if (!r.window) return void slap.flip(r, r.turn, { rng });
-  const left = [0, 1, 2, 3].filter((s) => !r.window.slaps.includes(s));
+  const left = slap.playing(r).filter((s) => !r.window.slaps.includes(s));
   slap.slap(r, left[Math.floor(rng() * left.length)], r.flip.n);
 }
 
@@ -48,7 +48,7 @@ export const scenarios = {
     setup: (match, opts) => slapSearch(match, opts, (r) => r.turn === 0 && r.flips > 0 && r.hands[0].length > 1),
   },
   'slap-last-card': {
-    about: "Seat 0's last card, and it matches the count: flip it, slap in time and win the round.",
+    about: "Seat 0's last card, and it matches the count: flip it and slap in time to be done.",
     check: (m) => m.round.turn === 0 && m.round.hands[0].length === 1 && slapsNext(m.round),
     setup: (match, opts) => slapSearch(match, opts, (r) => r.turn === 0 && r.hands[0].length === 1),
   },
@@ -56,6 +56,11 @@ export const scenarios = {
     about: "Seat 0 is out of cards, and the bot to flip next turns up a match: slap in time to win, or be last and pick the stack up.",
     check: (m) => m.round.out.includes(0) && m.seats[m.round.turn].bot && slapsNext(m.round),
     setup: (match, opts) => slapSearch(match, opts, (r) => r.out.includes(0) && r.turn !== 0),
+  },
+  'slap-last-two': {
+    about: "Only seat 0 and one bot are still playing, and it's seat 0's turn: whoever is done first leaves the other holding every card.",
+    check: (m) => m.round.done.length === 2 && !m.round.done.includes(0) && m.round.turn === 0 && !m.round.window,
+    setup: (match, opts) => search(match, 'slap', opts, (r) => r.done.length === 2 && !r.done.includes(0) && r.turn === 0 && !r.window),
   },
   'slap-big-stack': {
     about: "Seat 0's turn with 12 or more cards on the stack and none of them a match: slap now to see a false slap take it all.",

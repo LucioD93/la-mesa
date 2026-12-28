@@ -153,11 +153,12 @@ export function createView(ctx) {
     const mine = me() !== -1 && round;
     if (!mine) return void ($('actions').innerHTML = '');
     const left = round.piles[me()];
-    const out = round.out.includes(me());
+    const done = round.done.includes(me());
+    const out = done || round.out.includes(me());
     $('actions').innerHTML = `
       <button type="button" class="sl-pile${round.options.flip ? ' ready' : ''}${out ? ' out' : ''}" id="slPile" aria-label="${esc(t('aria.pile', { n: left }))}">
         <span class="sl-back">${left ? '<span class="card back"></span>' : '<span class="card place"></span>'}</span>
-        <span class="sl-pile-text"><b>${left}</b><small>${t(out ? 'outShort' : round.options.flip ? 'flip' : 'yourPile')}</small></span>
+        <span class="sl-pile-text"><b>${left}</b><small>${t(done ? 'doneShort' : out ? 'outShort' : round.options.flip ? 'flip' : 'yourPile')}</small></span>
       </button>
       <button type="button" class="call sl-slap${round.window && round.options.slap ? ' hot' : ''}" id="slSlap" ${round.stack ? '' : 'disabled'}>
         <span aria-hidden="true">🖐️</span>${t('slap')}
@@ -242,7 +243,8 @@ export function createView(ctx) {
 
   // ---- results ------------------------------------------------------------------------
 
-  const howLine = (h) => (h.reason === 'allOut' ? t('howAllOut') : t('howOut', { n: h.flips }));
+  const howLine = (h) => t('howOut', { n: h.flips });
+  const placeName = (i) => t('place')[i] ?? `${i + 1}`;
 
   return {
     handPiece: '.hand-card', // no hand to drag
@@ -319,6 +321,16 @@ export function createView(ctx) {
           if (la.seat === me()) buzz([60, 40, 60]);
         }
         if (la.back) setTimeout(() => shout(la.seat, t('backIn'), 'slow'), 700);
+        // Out, and a hand down in time: out of the round for good.
+        for (const s of la.done ?? []) {
+          const i = round.done.indexOf(s);
+          setTimeout(() => shout(s, s === me() ? t('youreDoneShout', { place: placeName(i) }) : t('doneShout', { place: placeName(i) }), 'slow'), 500);
+        }
+      } else if (la.type === 'redeal') {
+        // Every card went down without a match: the stack is shuffled and dealt to whoever's left.
+        toast(t('redeal'), 2200);
+        const n = la.seats.length;
+        ctx.deal.start({ mix: 'cards', wait: FLIP_ANIM_MS, drops: Array.from({ length: la.cards }, (_, i) => ({ seat: la.seats[i % n] })) });
       }
     },
 
@@ -332,11 +344,20 @@ export function createView(ctx) {
 
     seatParts(seat, pos) {
       const round = ctx.state.round;
+      const place = round?.done.indexOf(seat) ?? -1;
       const out = round?.out.includes(seat);
       const left = round?.piles[seat] ?? 0;
       return {
-        badge: out ? `<b class="sl-out-tag" title="${esc(t('outOfCards'))}">0</b>` : '',
-        info: pos === 0 || !round ? '' : `<span class="sl-count${out ? ' out' : ''}"><i></i>${out ? t('outShort') : left}</span>`,
+        badge:
+          place !== -1
+            ? `<b class="sl-out-tag done" title="${esc(t('doneTitle', { place: placeName(place) }))}">${place + 1}</b>`
+            : out
+              ? `<b class="sl-out-tag" title="${esc(t('outOfCards'))}">0</b>`
+              : '',
+        info:
+          pos === 0 || !round
+            ? ''
+            : `<span class="sl-count${out || place !== -1 ? ' out' : ''}"><i></i>${place !== -1 ? t('doneShort') : out ? t('outShort') : left}</span>`,
         bubble: '',
       };
     },
@@ -352,6 +373,8 @@ export function createView(ctx) {
 
     /** During a window the status says to slap, or where your hand landed. */
     status(round) {
+      const place = round.done.indexOf(me());
+      if (place !== -1) return { cls: '', text: t('youreDone', { place: placeName(place) }) };
       const w = round.window;
       if (w) {
         if (me() === -1) return { cls: '', text: t('slapping') };
@@ -368,18 +391,20 @@ export function createView(ctx) {
 
     result() {
       const { over, taken, falseSlaps, flips } = ctx.state.round;
-      const row = (seat) =>
-        `<div class="ra" data-team="${seat % 2}"><span>${esc(seatName(seat))}</span><b>${t('takenN', { n: taken[seat] })}${
+      const places = over.places ?? [over.seat];
+      const loser = places.at(-1);
+      // In the order they got out, the one left holding every card last.
+      const row = (seat, i) =>
+        `<div class="ra" data-team="${seat % 2}"><span>${i === places.length - 1 ? '🃏' : placeName(i)} ${esc(seatName(seat))}</span><b>${t('takenN', { n: taken[seat] })}${
           falseSlaps[seat] ? ` · ${t('falseN', { n: falseSlaps[seat] })}` : ''
         }</b></div>`;
-      const how = howLine({ reason: over.reason, flips });
       return {
         winSeat: over.seat,
         gained: [0, 1, 2, 3].map((s) => (s === over.seat ? 1 : 0)),
         emoji: '🖐️',
-        sub: over.reason === 'allOut' ? t('subAllOut', { name: seatName(over.seat) }) : t('subOut', { name: seatName(over.seat) }),
-        lastRound: how,
-        details: `<p class="ra-head">${t('stacksTaken')}</p>${[0, 1, 2, 3].map((i) => (me() === -1 ? i : (me() + i) % 4)).map(row).join('')}`,
+        sub: t('subOut', { name: seatName(over.seat), loser: seatName(loser) }),
+        lastRound: howLine({ flips }),
+        details: `<p class="ra-head">${t('standings')}</p>${places.map(row).join('')}`,
       };
     },
 

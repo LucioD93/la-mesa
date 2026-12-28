@@ -4,7 +4,8 @@
 // goes 1, 2, 3 … 7, sota, caballo, rey and round again. When the card is the number just
 // called, everyone slaps the stack, and the last hand down takes it under their pile. A
 // slap on any other card takes it too. Either way the turn goes on from whoever flipped.
-// Run out of cards, then live through the next slap, and you win the round.
+// Run out of cards, then live through the next slap, and you're done: the first done wins
+// the round. The others play on until one of them holds every card.
 
 import { DEAL_MS, MoveError, PLAY_PHRASE_CHANCE, SEATS, isManguangua, shuffle } from './common.js';
 import { NUMBERS, fullDeck } from './truco.js';
@@ -15,7 +16,7 @@ import { NUMBERS, fullDeck } from './truco.js';
 export const COUNT = NUMBERS;
 /** Snap: also slap when a card is the same number as the one under it. Off: only the count matches. */
 export const SNAP = false;
-/** Out of cards, you still have to live through the next slap to win. Off: running out wins on the spot. */
+/** Out of cards, you still have to live through the next slap to be done. Off: running out is enough. */
 export const SLAP_TO_WIN = true;
 
 // ---- how fast you have to be ---------------------------------------------------
@@ -48,6 +49,9 @@ export const calledAt = (count) => COUNT[count % COUNT.length];
 /** Whether a card calls for a slap: the number called, or with SNAP, the number under it. */
 export const isMatch = (card, called, under = null, snap = SNAP) => card[0] === called || (snap && !!under && under[0] === card[0]);
 
+/** The seats still playing: everyone who isn't done yet. */
+export const playing = (round) => [0, 1, 2, 3].filter((s) => !round.done.includes(s));
+
 /** The next seat after `seat` with cards to flip, `seat` itself last; null when nobody has any. */
 export function nextWithCards(round, seat) {
   for (let k = 1; k <= SEATS; k++) {
@@ -74,7 +78,8 @@ export function newRound({ starter = 0, rng = Math.random, now = Date.now() } = 
     flip: null, // the card on top: { n, seat, card, called, match, at }
     window: null, // a match to slap: { n, opened, until, slaps (seats, in the order they got there) }
     react: null, // each seat's reaction time to this flip, if it were a bot; never shown
-    out: [], // seats with no cards, in the order they ran out
+    out: [], // seats with no cards that still have a slap to live through, in the order they ran out
+    done: [], // seats out of the round for good, in the order they got there: the first one won it
     taken: [0, 0, 0, 0], // stacks each player picked up
     falseSlaps: [0, 0, 0, 0],
     at: now, // when the last thing happened, for the bots' pace
@@ -85,11 +90,11 @@ export function newRound({ starter = 0, rng = Math.random, now = Date.now() } = 
 }
 
 export function options(round, seat) {
-  const playing = !round.over && seat !== -1;
+  const inIt = !round.over && seat !== -1 && !round.done.includes(seat);
   return {
-    flip: playing && !round.window && round.turn === seat,
+    flip: inIt && !round.window && round.turn === seat,
     // You can always slap a card on the stack: only a match makes it right.
-    slap: playing && round.stack.length > 0 && !round.window?.slaps.includes(seat),
+    slap: inIt && round.stack.length > 0 && !round.window?.slaps.includes(seat),
   };
 }
 
@@ -127,14 +132,37 @@ export function flip(round, seat, { now = Date.now(), rng = Math.random, after =
   const out = !round.hands[seat].length;
   if (out) round.out.push(seat);
   round.lastAction = { n: round.seq, type: 'flip', seat, card, called, match, out };
-  if (out && !SLAP_TO_WIN) return finish(round, seat, 'out');
+  if (out && !SLAP_TO_WIN && (markDone(round, seat), round.over)) return round;
   if (match) {
     round.window = { n: round.flips, opened: now, until: now + SLAP_MS, slaps: [] };
     return round;
   }
   round.turn = nextWithCards(round, seat);
-  // Every card is on the stack and none of them matched: whoever ran out first wins.
-  if (round.turn === null) finish(round, round.out[0], 'allOut');
+  // Every card is on the stack and none of them matched: shuffle it and deal it again.
+  if (round.turn === null) redeal(round, rng, now);
+  return round;
+}
+
+/**
+ * Nobody still playing has a card to flip: the whole stack went down without a match. It's
+ * shuffled and dealt again among them, one at a time from the player after whoever flipped
+ * last, and the count starts again from 1 with that player.
+ */
+function redeal(round, rng, now) {
+  const seats = playing(round);
+  const flipper = round.flip.seat;
+  const first = [1, 2, 3, 4].map((k) => (flipper + k) % SEATS).find((s) => seats.includes(s));
+  const order = Array.from({ length: seats.length }, (_, k) => seats[(seats.indexOf(first) + k) % seats.length]);
+  const cards = round.stack.length;
+  shuffle(round.stack, rng).forEach((card, i) => round.hands[order[i % order.length]].push(card));
+  round.stack = [];
+  round.out = [];
+  round.count = 0;
+  round.react = null;
+  round.turn = first;
+  round.seq += 1;
+  round.at = now;
+  round.lastAction = { n: round.seq, type: 'redeal', seat: first, cards, seats: order };
   return round;
 }
 
@@ -145,6 +173,7 @@ export function flip(round, seat, { now = Date.now(), rng = Math.random, after =
  */
 export function slap(round, seat, n, now = Date.now()) {
   if (round.over) throw new MoveError('Round is over');
+  if (round.done.includes(seat)) throw new MoveError("You're done");
   if (n !== round.flip?.n || !round.stack.length) throw new MoveError('Too late');
   const w = round.window;
   if (!w) return take(round, seat, 'false', now);
@@ -154,23 +183,26 @@ export function slap(round, seat, n, now = Date.now()) {
   round.seq += 1;
   round.at = now;
   round.lastAction = { n: round.seq, type: 'slap', seat, place: w.slaps.length };
-  if (w.slaps.length === SEATS - 1) closeWindow(round, now);
+  if (w.slaps.length === playing(round).length - 1) closeWindow(round, now);
   return round;
 }
 
 /**
- * The window is over: the last hand down takes the stack. Whoever never slapped is last;
- * with two or more of them, the first in turn from the player who flipped. A player who
- * was out and got a hand down wins the round; with two of them, the first hand down.
+ * The window is over: the last hand down takes the stack. Whoever still playing never
+ * slapped is last; with two or more of them, the first in turn from the player who flipped.
+ * A player who was out and got a hand down is done; with two of them, the first hand down
+ * gets there first.
  */
 export function closeWindow(round, now = Date.now()) {
   const w = round.window;
   const flipper = round.flip.seat;
-  const missing = Array.from({ length: SEATS }, (_, k) => (flipper + k) % SEATS).filter((s) => !w.slaps.includes(s));
+  const seats = playing(round);
+  const missing = Array.from({ length: SEATS }, (_, k) => (flipper + k) % SEATS).filter((s) => seats.includes(s) && !w.slaps.includes(s));
   const taker = missing[0];
-  const winner = SLAP_TO_WIN ? w.slaps.find((s) => round.out.includes(s)) : undefined;
+  const through = SLAP_TO_WIN ? w.slaps.filter((s) => round.out.includes(s)) : [];
   take(round, taker, 'last', now);
-  if (winner !== undefined) finish(round, winner, 'out');
+  if (through.length) round.lastAction.done = through;
+  for (const s of through) markDone(round, s);
   return round;
 }
 
@@ -197,10 +229,19 @@ function take(round, seat, why, now) {
   return round;
 }
 
-function finish(round, seat, reason) {
+/**
+ * `seat` is out of the round for good. Once only one player is left, that player holds
+ * every card, and the round is over: the first one done wins it.
+ */
+function markDone(round, seat) {
+  round.out = round.out.filter((s) => s !== seat);
+  round.done.push(seat);
+  const left = playing(round);
+  if (left.length > 1) return round;
   round.window = null;
   round.react = null;
-  round.over = { reason, seat };
+  round.turn = null;
+  round.over = { reason: 'out', seat: round.done[0], places: [...round.done, ...left] };
   return round;
 }
 
@@ -216,7 +257,7 @@ export function nextAuto(round, bot) {
   const w = round.window;
   const f = round.flip;
   const slapAt = (s) => f.at + FLIP_MS + NET_MS + round.react[s];
-  const slappers = round.react ? [0, 1, 2, 3].filter((s) => bot(s) && round.react[s] != null && !w?.slaps.includes(s)) : [];
+  const slappers = round.react ? playing(round).filter((s) => bot(s) && round.react[s] != null && !w?.slaps.includes(s)) : [];
   let next = w ? { kind: 'close', at: w.until } : null;
   // Only while the card is still on top: the next flip, or a take, draws new reactions.
   if (w || round.stack.length) {
@@ -224,7 +265,7 @@ export function nextAuto(round, bot) {
   }
   if (!w && bot(round.turn)) {
     const la = round.lastAction?.n === round.seq ? round.lastAction : null;
-    const pause = !round.flips ? DEAL_MS + DEAL_PAUSE_MS : la?.type === 'take' ? TAKE_PAUSE_MS : 0;
+    const pause = !round.flips || la?.type === 'redeal' ? DEAL_MS + DEAL_PAUSE_MS : la?.type === 'take' ? TAKE_PAUSE_MS : 0;
     const at = round.at + BOT_FLIP_MS + pause;
     if (!next || at < next.at) next = { kind: 'flip', seat: round.turn, at };
   }
@@ -263,7 +304,7 @@ export const game = {
   settle(match) {
     const r = match.round;
     match.scores[r.over.seat] += 1;
-    match.history.push({ round: match.roundNo, seat: r.over.seat, reason: r.over.reason, flips: r.flips, taken: r.taken, falseSlaps: r.falseSlaps });
+    match.history.push({ round: match.roundNo, seat: r.over.seat, places: r.over.places, flips: r.flips, taken: r.taken, falseSlaps: r.falseSlaps });
   },
 
   pendingAuto(match) {
@@ -299,6 +340,7 @@ export const game = {
       // Time left rather than a deadline, so the client's clock doesn't matter.
       window: r.window && { n: r.window.n, slaps: r.window.slaps, left: Math.max(r.window.until - Date.now(), 0) },
       out: r.out,
+      done: r.done,
       taken: r.taken,
       falseSlaps: r.falseSlaps,
       flips: r.flips,

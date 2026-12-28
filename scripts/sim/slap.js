@@ -23,7 +23,8 @@ export const describe = (r) => {
   if (!a) return null;
   if (a.type === 'flip') return `flips ${card(a.card)}, calling ${a.called}${a.match ? ': slap!' : ''}${a.out ? ' (out of cards)' : ''}`;
   if (a.type === 'slap') return `slaps (${a.place})`;
-  return `takes ${a.cards} (${a.why === 'false' ? 'a false slap' : 'last hand down'})${a.back ? ', back in' : ''}`;
+  if (a.type === 'redeal') return `no match left: ${a.cards} cards shuffled and dealt again to seats ${a.seats.join(', ')}`;
+  return `takes ${a.cards} (${a.why === 'false' ? 'a false slap' : 'last hand down'})${a.back ? ', back in' : ''}${a.done ? `; seat ${a.done.join(' and ')} done` : ''}`;
 };
 
 // A slap can land after the next card; that's the game, not a bug.
