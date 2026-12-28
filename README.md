@@ -92,7 +92,7 @@ public/
   suits/           Traditional suit drawings (public domain)
   icon.svg         Favicon (a domino on the felt); favicon.ico, apple-touch-icon.png and icon-*.png are it rendered to PNG
   sounds/          El Manguangua's catchphrase, Vladimir's line, ¡Ya basta, Freezer! (from Myinstants) and the sound of each video reaction
-  img/             Reaction pictures: El Manguangua's face (Henrique Capriles, 2022, CC0, Wikimedia Commons), Vladimir's muddy ball, ¡Ya basta!, Quedé's first frame, and El que se quedó pegao's face and still, from 21–23 s of lennonpresley's video on YouTube
+  img/             Reaction pictures: El Manguangua's face (Henrique Capriles, 2022, CC0, Wikimedia Commons), Vladimir's muddy ball, ¡Ya basta!, Quedé's first frame, and El que se quedó pegao's face and still, from 21.9–24 s of lennonpresley's video on YouTube
   video/           Video reactions: Quedé, 0.1–3.42 s of a clip posted by @nocontextve on X
   js/fx.js         Win and lose animations
   js/sound.js      Sound effects

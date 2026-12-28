@@ -13,7 +13,7 @@ export const REACTION_TABS = [
 // /sounds/<id>.mp3 every time it's sent: Vladimir's line, or ¡Ya basta, Freezer! (from Myinstants).
 // A picture with a `video` plays it over the table, and one with a `frame` shows that still
 // there, with /sounds/<id>.mp3 as its sound: "Quedé" is 0.1–3.42 s of a clip posted by
-// @nocontextve on X; "El que se quedó pegao" is the sound and one frame of 21–23 s of
+// @nocontextve on X; "El que se quedó pegao" is the sound and one frame of 21.9–24 s of
 // "EL QUE SE QUEDO PEGAO SE QUEDO PEGAO" (lennonpresley on YouTube).
 export const IMAGES = {
   manguangua: { src: '/img/manguangua.jpg', label: 'El Manguangua' },
