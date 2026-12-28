@@ -24,7 +24,7 @@ export const REACTIONS = [
   '😂', '🤣', '😭', '🥲', '😮', '😱', '😡', '🤬', '🤔', '😏', '🙄', '😴', '🤡', '🥵', '😎', '🤯',
   '👏', '👍', '👎', '🙏', '🤌', '💪', '🫡', '👀', '🤝', '✌️',
   '🔥', '💯', '🎉', '🍀', '💀', '🐢', '⏳', '🧠', '🎯', '🏆',
-  'manguangua', 'vladimir',
+  'manguangua', 'vladimir', 'quede',
 ];
 const REACTION_COOLDOWN_MS = 600; // per player, so a pile-on is not throttled
 const REACTION_CROWD_MS = 3000; // same emoji from others within this joins the crowd

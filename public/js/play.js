@@ -863,6 +863,42 @@ function crowdEmoji(emoji, crowd) {
   document.body.append(el);
 }
 
+// A reaction with a video plays it once over the table, with its sound. The file is fetched
+// whole into a blob, so iOS doesn't need range requests, and early, so it starts with the sound.
+const videos = {}; // id -> promise of an object URL
+const videoUrl = (id) =>
+  (videos[id] ??= fetch(IMAGES[id].video)
+    .then((res) => (res.ok ? res.blob() : Promise.reject(new Error(`${res.status}`))))
+    .then((blob) => URL.createObjectURL(blob))
+    .catch((err) => {
+      delete videos[id]; // try again next time
+      throw err;
+    }));
+for (const [id, { video }] of Object.entries(IMAGES)) if (video) videoUrl(id).catch(() => {});
+
+async function playVideo(id) {
+  if (document.querySelector(`.reaction-video[data-id="${id}"]`)) return; // a crowd joining doesn't restart it
+  const rect = $('board').getBoundingClientRect();
+  const el = document.createElement('video');
+  el.className = 'reaction-video';
+  el.dataset.id = id;
+  el.muted = true; // the sound plays through the page's audio, so muting La Mesa mutes it too
+  el.playsInline = true;
+  el.style.left = `${rect.left + rect.width / 2}px`;
+  el.style.top = `${rect.top + rect.height / 2}px`;
+  const done = () => el.animate([{ opacity: 1 }, { opacity: 0 }], 250).finished.then(() => el.remove());
+  el.addEventListener('ended', done, { once: true });
+  setTimeout(() => el.isConnected && done(), 10000); // a clip that never starts or never ends
+  document.body.append(el);
+  try {
+    el.src = await videoUrl(id);
+    await sound.playClip(id).catch(() => {});
+    await el.play();
+  } catch {
+    el.remove();
+  }
+}
+
 function showReaction({ seat, emoji, crowd, slow }) {
   if (slow != null) {
     // Someone is taking too long: the rest of the table sends it together.
@@ -871,6 +907,7 @@ function showReaction({ seat, emoji, crowd, slow }) {
     return crowdEmoji(emoji, crowd); // silent: it mocks, it doesn't need to shout
   }
   floatEmoji(seat, emoji);
+  if (IMAGES[emoji]?.video) return void playVideo(emoji); // the clip is the big one, alone or in a crowd
   if (crowd > 1) crowdEmoji(emoji, crowd);
   if (emoji === 'vladimir') sound.playClip('vladimir'); // the reaction is the sound, alone or in a crowd
   else if (crowd <= 1) sound.play('react');
